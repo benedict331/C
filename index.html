@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch trình trong tuần</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome CDN for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Quicksand & Inter for cute, clean look -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        cute: ['Quicksand', 'sans-serif'],
+                    },
+                    colors: {
+                        pastelPink: '#FFF0F5',
+                        softRose: '#FFE4E1',
+                        loveAccent: '#FF4D6D',
+                        loveLight: '#FFB3C1',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for horizontal scrolling on smaller screens */
+        ::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #fdf2f8;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #fbcfe8;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #f472b6;
+        }
+
+        /* Heartbeat animation for mutual free time */
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            14% { transform: scale(1.15); }
+            28% { transform: scale(1); }
+            42% { transform: scale(1.15); }
+            70% { transform: scale(1); }
+        }
+        .animate-heartbeat {
+            animation: heartbeat 2s infinite;
+        }
+
+        /* Glow effect for matching free slots */
+        .mutual-free-glow {
+            box-shadow: 0 0 15px rgba(255, 77, 109, 0.25);
+            border: 2px solid #FF4D6D !important;
+            background: linear-gradient(145deg, #ffffff 0%, #fff0f3 100%);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50 min-h-screen text-slate-700 font-sans pb-12">
+
+    <!-- Header & Controls -->
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-30 border-b border-pink-100 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                
+                <!-- Title & Custom Names -->
+                <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-400 flex items-center justify-center text-white shadow-md shadow-pink-200">
+                            <i class="fa-solid fa-heart text-lg animate-heartbeat"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-cute font-bold text-xl sm:text-2xl text-slate-800 tracking-tight">Lịch trình trong tuần</h1>
+                            <p class="text-xs text-slate-500">Quản lý thời gian & tìm kèo hẹn hò</p>
+                        </div>
+                    </div>
+
+                    <!-- Editable Couple Names -->
+                    <div class="flex items-center gap-2 bg-pink-50/80 px-3 py-1.5 rounded-2xl border border-pink-200/60 self-start sm:self-auto sm:ml-4">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                            <input type="text" id="nameP1" value="Tôi" placeholder="Tên bạn" 
+                                class="w-20 sm:w-24 bg-transparent font-cute font-bold text-sm text-indigo-700 focus:outline-none focus:border-b border-indigo-400 text-center"
+                                onchange="updateNames()">
+                        </div>
+                        <i class="fa-solid fa-heart text-rose-400 text-xs"></i>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                            <input type="text" id="nameP2" value="Người yêu" placeholder="Tên người ấy" 
+                                class="w-24 sm:w-28 bg-transparent font-cute font-bold text-sm text-rose-600 focus:outline-none focus:border-b border-rose-400 text-center"
+                                onchange="updateNames()">
+                        </div>
+                        <i class="fa-solid fa-pen text-[10px] text-slate-400 ml-1" title="Nhấn vào tên để sửa"></i>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- Mutual Free Counter Badge -->
+                    <div id="mutualCounterBadge" class="px-3.5 py-2 rounded-xl bg-rose-100/80 text-rose-700 font-cute font-bold text-sm flex items-center gap-2 border border-rose-200">
+                        <i class="fa-solid fa-calendar-heart text-rose-500"></i>
+                        <span>Trùng lịch rảnh: <strong id="mutualCount" class="text-base">0</strong> buổi</span>
+                    </div>
+
+                    <!-- Copy Free Schedule Button -->
+                    <button onclick="copyMutualSchedule()" 
+                        class="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-medium text-sm shadow-sm shadow-pink-200 transition-all active:scale-95 flex items-center gap-2">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>Chép lịch rảnh chung</span>
+                    </button>
+
+                    <!-- Reset Week Button -->
+                    <button onclick="openResetModal()" 
+                        class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 font-medium text-sm transition-all active:scale-95 flex items-center gap-1.5"
+                        title="Xóa toàn bộ lịch tuần này">
+                        <i class="fa-solid fa-rotate-left text-slate-400"></i>
+                        <span class="hidden sm:inline">Xóa tuần này</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Legend / Quick Guide -->
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="font-medium text-slate-600">Chú thích:</span>
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 font-medium">
+                        <i class="fa-solid fa-briefcase text-[10px]"></i> Đi làm
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 font-medium">
+                        <i class="fa-solid fa-graduation-cap text-[10px]"></i> Đi học
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">
+                        <i class="fa-solid fa-mug-hot text-[10px]"></i> Rảnh
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 font-medium">
+                        <i class="fa-solid fa-star text-[10px]"></i> Bận khác
+                    </span>
+                </div>
+                <div class="text-slate-400 italic flex items-center gap-1">
+                    <i class="fa-solid fa-cloud-check text-emerald-500"></i> Tự động lưu trên trình duyệt
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Schedule Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+        
+        <!-- Mobile Day Filter (Visible only on small screens for easier navigation, or user can scroll) -->
+        <div class="flex lg:hidden items-center justify-between bg-white p-2.5 rounded-2xl shadow-sm border border-pink-100 mb-4">
+            <span class="text-xs font-medium text-slate-500 pl-2"><i class="fa-solid fa-hand-pointer mr-1 text-pink-400"></i> Vuốt ngang bảng để xem hết tuần</span>
+            <button onclick="scrollToToday()" class="text-xs font-bold text-rose-500 bg-rose-50 px-3 py-1.5 rounded-xl">
+                Hôm nay
+            </button>
+        </div>
+
+        <!-- Schedule Grid Wrapper (Horizontal scroll on mobile/tablet, full grid on large screens) -->
+        <div class="overflow-x-auto pb-4 rounded-3xl">
+            <div class="min-w-[1150px] lg:min-w-full space-y-6">
+                
+                <!-- Days Header Row -->
+                <div class="grid grid-cols-7 gap-3" id="daysHeader">
+                    <!-- Injected by JS -->
+                </div>
+
+                <!-- MORNING SECTION (KHUNG SÁNG) -->
+                <section class="bg-white/60 backdrop-blur-sm p-4 rounded-3xl border border-amber-200/60 shadow-sm">
+                    <div class="flex items-center gap-2.5 mb-3 px-1">
+                        <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-500 flex items-center justify-center shadow-inner">
+                            <i class="fa-solid fa-sun text-base"></i>
+                        </div>
+                        <h2 class="font-cute font-bold text-lg text-slate-800">Buổi Sáng</h2>
+                        <span class="text-xs font-medium text-amber-700 bg-amber-100/80 px-2.5 py-0.5 rounded-full">06:00 - 12:00</span>
+                    </div>
+                    
+                    <div class="grid grid-cols-7 gap-3" id="morningGrid">
+                        <!-- Morning Cards Injected by JS -->
+                    </div>
+                </section>
+
+                <!-- AFTERNOON / EVENING SECTION (KHUNG CHIỀU) -->
+                <section class="bg-white/60 backdrop-blur-sm p-4 rounded-3xl border border-indigo-200/60 shadow-sm">
+                    <div class="flex items-center gap-2.5 mb-3 px-1">
+                        <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-500 flex items-center justify-center shadow-inner">
+                            <i class="fa-solid fa-cloud-sun text-base"></i>
+                        </div>
+                        <h2 class="font-cute font-bold text-lg text-slate-800">Buổi Chiều & Tối</h2>
+                        <span class="text-xs font-medium text-indigo-700 bg-indigo-100/80 px-2.5 py-0.5 rounded-full">12:00 - 23:00</span>
+                    </div>
+                    
+                    <div class="grid grid-cols-7 gap-3" id="afternoonGrid">
+                        <!-- Afternoon Cards Injected by JS -->
+                    </div>
+                </section>
+
+            </div>
+        </div>
+
+        <!-- Mutual Free Summary Card at Bottom -->
+        <div class="mt-6 bg-white rounded-3xl p-5 sm:p-6 border border-pink-100 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-500 flex items-center justify-center">
+                        <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-cute font-bold text-lg text-slate-800">Gợi ý thời gian hẹn hò trong tuần</h3>
+                        <p class="text-xs text-slate-500">Tổng hợp tự động các buổi cả hai cùng chọn trạng thái <span class="text-emerald-600 font-semibold">"Rảnh"</span></p>
+                    </div>
+                </div>
+                <button onclick="copyMutualSchedule()" class="text-sm font-cute font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-4 py-2 rounded-xl transition-colors self-start sm:self-auto">
+                    <i class="fa-solid fa-share-nodes mr-1.5"></i> Gửi cho người ấy
+                </button>
+            </div>
+            
+            <div id="mutualSummaryList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                <!-- Summary pills injected by JS -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Custom Toast Notification (Replaces alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-800 text-white px-4 py-3 rounded-2xl shadow-lg flex items-center gap-3 text-sm font-medium">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+            <span id="toastMessage">Thông báo</span>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal for Reset (Replaces confirm) -->
+    <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-pink-100 transform transition-all">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-500 flex items-center justify-center mx-auto mb-4">
+                <i class="fa-solid fa-trash-can text-xl"></i>
+            </div>
+            <h3 class="font-cute font-bold text-lg text-center text-slate-800 mb-2">Xóa toàn bộ lịch tuần này?</h3>
+            <p class="text-sm text-slate-500 text-center mb-6">Tất cả trạng thái, khung giờ và ghi chú của hai bạn sẽ được đặt lại về trống.</p>
+            <div class="flex items-center gap-3">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm transition-colors">
+                    Hủy bỏ
+                </button>
+                <button onclick="confirmResetWeek()" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-medium text-sm shadow-sm shadow-rose-200 transition-colors">
+                    Xóa hết
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden textarea for reliable clipboard copying -->
+    <textarea id="clipboardHelper" class="sr-only" aria-hidden="true"></textarea>
+
+    <script>
+        // --- CONFIGURATION & DATA STRUCTURE ---
+        const DAYS = [
+            { id: 'mon', name: 'Thứ 2', short: 'T2', dayIndex: 1 },
+            { id: 'tue', name: 'Thứ 3', short: 'T3', dayIndex: 2 },
+            { id: 'wed', name: 'Thứ 4', short: 'T4', dayIndex: 3 },
+            { id: 'thu', name: 'Thứ 5', short: 'T5', dayIndex: 4 },
+            { id: 'fri', name: 'Thứ 6', short: 'T6', dayIndex: 5 },
+            { id: 'sat', name: 'Thứ 7', short: 'T7', dayIndex: 6 },
+            { id: 'sun', name: 'Chủ Nhật', short: 'CN', dayIndex: 0 }
+        ];
+
+        const SESSIONS = ['morning', 'afternoon'];
+
+        const STATUS_OPTIONS = {
+            empty: {
+                label: 'Chưa chọn',
+                icon: 'fa-minus',
+                bg: 'bg-slate-50',
+                border: 'border-slate-200',
+                text: 'text-slate-500',
+                badgeBg: 'bg-slate-100 text-slate-500'
+            },
+            work: {
+                label: 'Đi làm',
+                icon: 'fa-briefcase',
+                bg: 'bg-blue-50/70',
+                border: 'border-blue-200',
+                text: 'text-blue-700',
+                badgeBg: 'bg-blue-100 text-blue-700'
+            },
+            study: {
+                label: 'Đi học',
+                icon: 'fa-graduation-cap',
+                bg: 'bg-amber-50/70',
+                border: 'border-amber-200',
+                text: 'text-amber-700',
+                badgeBg: 'bg-amber-100 text-amber-700'
+            },
+            free: {
+                label: 'Rảnh',
+                icon: 'fa-mug-hot',
+                bg: 'bg-emerald-50/80',
+                border: 'border-emerald-300',
+                text: 'text-emerald-700',
+                badgeBg: 'bg-emerald-100 text-emerald-700'
+            },
+            busy: {
+                label: 'Bận khác',
+                icon: 'fa-star',
+                bg: 'bg-purple-50/70',
+                border: 'border-purple-200',
+                text: 'text-purple-700',
+                badgeBg: 'bg-purple-100 text-purple-700'
+            }
+        };
+
+        const STORAGE_KEY = 'couple_weekly_schedule_v1';
+
+        // Application State
+        let appState = {
+            names: { p1: 'Tôi', p2: 'Người yêu' },
+            schedule: {}
+        };
+
+        // --- INITIALIZATION ---
+        function init() {
+            loadFromStorage();
+            document.getElementById('nameP1').value = appState.names.p1;
+            document.getElementById('nameP2').value = appState.names.p2;
+            renderAll();
+        }
+
+        function createDefaultSchedule() {
+            const sched = {};
+            DAYS.forEach(day => {
+                sched[day.id] = {
+                    morning: {
+                        p1: { status: 'empty', startTime: '', endTime: '', note: '' },
+                        p2: { status: 'empty', startTime: '', endTime: '', note: '' }
+                    },
+                    afternoon: {
+                        p1: { status: 'empty', startTime: '', endTime: '', note: '' },
+                        p2: { status: 'empty', startTime: '', endTime: '', note: '' }
+                    }
+                };
+            });
+            // Add a cute sample on Saturday & Sunday so user immediately sees how mutual free time works on first visit
+            sched['sat'].afternoon.p1 = { status: 'free', startTime: '14:00', endTime: '21:00', note: 'Rảnh cả buổi' };
+            sched['sat'].afternoon.p2 = { status: 'free', startTime: '15:00', endTime: '22:00', note: 'Đi xem phim?' };
+            sched['mon'].morning.p1 = { status: 'work', startTime: '08:00', endTime: '12:00', note: 'Làm ở văn phòng' };
+            sched['mon'].morning.p2 = { status: 'study', startTime: '07:30', endTime: '11:30', note: 'Học trên trường' };
+            return sched;
+        }
+
+        function loadFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.schedule) {
+                        appState = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error('Lỗi đọc dữ liệu:', e);
+            }
+            appState.schedule = createDefaultSchedule();
+            saveToStorage();
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('Lỗi lưu dữ liệu:', e);
+            }
+        }
+
+        // --- RENDERING ---
+        function renderAll() {
+            renderHeaders();
+            renderGrid('morning', 'morningGrid');
+            renderGrid('afternoon', 'afternoonGrid');
+            updateMutualSummary();
+        }
+
+        function renderHeaders() {
+            const container = document.getElementById('daysHeader');
+            const todayIndex = new Date().getDay();
+
+            container.innerHTML = DAYS.map(day => {
+                const isToday = day.dayIndex === todayIndex;
+                const isWeekend = day.id === 'sat' || day.id === 'sun';
+                
+                return `
+                    <div id="header-${day.id}" class="rounded-2xl py-2.5 px-3 text-center border transition-all ${
+                        isToday 
+                            ? 'bg-gradient-to-r from-rose-500 to-pink-500 text-white border-rose-500 shadow-md shadow-pink-200' 
+                            : isWeekend 
+                                ? 'bg-rose-100/70 text-rose-700 border-rose-200' 
+                                : 'bg-white text-slate-700 border-slate-200/80 shadow-2xs'
+                    }">
+                        <div class="font-cute font-bold text-base flex items-center justify-center gap-1.5">
+                            <span>${day.name}</span>
+                            ${isToday ? '<span class="text-[10px] bg-white/25 px-1.5 py-0.5 rounded-full font-sans uppercase tracking-wider">Hôm nay</span>' : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderGrid(session, containerId) {
+            const container = document.getElementById(containerId);
+            
+            container.innerHTML = DAYS.map(day => {
+                const slotData = appState.schedule[day.id][session];
+                const isMutualFree = slotData.p1.status === 'free' && slotData.p2.status === 'free';
+
+                return `
+                    <div class="rounded-2xl p-2.5 bg-white border transition-all duration-300 flex flex-col gap-2.5 relative ${
+                        isMutualFree ? 'mutual-free-glow' : 'border-slate-200/80 hover:border-pink-300 shadow-2xs'
+                    }">
+                        <!-- Mutual Free Badge -->
+                        ${isMutualFree ? `
+                            <div class="flex items-center justify-center gap-1.5 bg-gradient-to-r from-rose-500 to-pink-500 text-white text-[11px] font-cute font-bold py-1 px-2.5 rounded-xl shadow-xs">
+                                <i class="fa-solid fa-heart animate-heartbeat"></i>
+                                <span>Trùng lịch rảnh!</span>
+                            </div>
+                        ` : ''}
+
+                        <!-- Person 1 Block -->
+                        ${renderPersonSlot(day.id, session, 'p1', appState.names.p1, slotData.p1)}
+
+                        <!-- Divider -->
+                        <div class="border-t border-dashed border-slate-200 my-0.5"></div>
+
+                        <!-- Person 2 Block -->
+                        ${renderPersonSlot(day.id, session, 'p2', appState.names.p2, slotData.p2)}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderPersonSlot(dayId, session, personKey, personName, data) {
+            const st = STATUS_OPTIONS[data.status] || STATUS_OPTIONS.empty;
+            const isP1 = personKey === 'p1';
+            const badgeColor = isP1 ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-rose-100 text-rose-700 border-rose-200';
+            const dotColor = isP1 ? 'bg-indigo-500' : 'bg-rose-500';
+
+            return `
+                <div class="rounded-xl p-2 border transition-colors ${st.bg} ${st.border}">
+                    <!-- Top Row: Person Name & Status Select -->
+                    <div class="flex items-center justify-between gap-1 mb-2">
+                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-cute font-bold border ${badgeColor} max-w-[48%] truncate" title="${personName}">
+                            <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}"></span>
+                            <span class="truncate">${personName}</span>
+                        </span>
+
+                        <select onchange="updateSlot('${dayId}', '${session}', '${personKey}', 'status', this.value)"
+                            class="text-xs font-semibold rounded-lg px-1.5 py-1 border border-slate-200/80 bg-white/90 focus:outline-none focus:ring-2 focus:ring-pink-300 cursor-pointer ${st.text}">
+                            <option value="empty" ${data.status === 'empty' ? 'selected' : ''}>-- Trống --</option>
+                            <option value="work" ${data.status === 'work' ? 'selected' : ''}>💼 Đi làm</option>
+                            <option value="study" ${data.status === 'study' ? 'selected' : ''}>🎓 Đi học</option>
+                            <option value="free" ${data.status === 'free' ? 'selected' : ''}>☕ Rảnh</option>
+                            <option value="busy" ${data.status === 'busy' ? 'selected' : ''}>⭐ Bận khác</option>
+                        </select>
+                    </div>
+
+                    <!-- Time Range Inputs (Visible if status is not empty, or always accessible) -->
+                    <div class="mb-1.5 ${data.status === 'empty' ? 'opacity-60' : ''}" onclick="event.stopPropagation()">
+                        <div class="flex items-center gap-1">
+                            <i class="fa-regular fa-clock text-[11px] text-slate-400 shrink-0"></i>
+                            ${renderTimeSelect(dayId, session, personKey, 'startTime', data.startTime, 'Giờ bắt đầu')}
+                            <span class="text-[10px] text-slate-400">-</span>
+                            ${renderTimeSelect(dayId, session, personKey, 'endTime', data.endTime, 'Giờ kết thúc')}
+                        </div>
+                    </div>
+
+                    <!-- Note Input -->
+                    <div class="relative ${data.status === 'empty' ? 'opacity-60' : ''}" onclick="event.stopPropagation()">
+                        <input type="text" value="${escapeHtml(data.note)}" 
+                            placeholder="Ghi chú (môn học, chỗ làm...)"
+                            onchange="updateSlot('${dayId}', '${session}', '${personKey}', 'note', this.value)"
+                            class="w-full text-[11px] bg-white/80 border border-slate-200/80 rounded-md px-2 py-1 text-slate-600 placeholder-slate-400 focus:outline-none focus:border-pink-400">
+                    </div>
+                </div>
+            `;
+        }
+
+        // Generate reliable cross-browser time dropdown options (every 30 mins from 05:00 to 23:30)
+        const TIME_OPTIONS = (() => {
+            const list = [];
+            for (let h = 5; h <= 23; h++) {
+                const hh = String(h).padStart(2, '0');
+                list.push(`${hh}:00`);
+                list.push(`${hh}:30`);
+            }
+            return list;
+        })();
+
+        function renderTimeSelect(dayId, session, personKey, field, currentValue, title) {
+            const hasCustomValue = currentValue && !TIME_OPTIONS.includes(currentValue);
+            return `
+                <select title="${title}"
+                    onclick="event.stopPropagation()"
+                    onchange="event.stopPropagation(); updateSlot('${dayId}', '${session}', '${personKey}', '${field}', this.value)"
+                    class="w-full text-[11px] bg-white/90 border border-slate-200/80 rounded-md px-1 py-0.5 text-slate-700 focus:outline-none focus:border-pink-400 cursor-pointer">
+                    <option value="">--:--</option>
+                    ${hasCustomValue ? `<option value="${currentValue}" selected>${currentValue}</option>` : ''}
+                    ${TIME_OPTIONS.map(t => `<option value="${t}" ${currentValue === t ? 'selected' : ''}>${t}</option>`).join('')}
+                </select>
+            `;
+        }
+
+        // --- INTERACTION & STATE UPDATES ---
+        function updateSlot(dayId, session, personKey, field, value) {
+            appState.schedule[dayId][session][personKey][field] = value;
+            
+            // Auto-fill default convenient times if user picks a status and times are blank
+            if (field === 'status' && value !== 'empty') {
+                const slot = appState.schedule[dayId][session][personKey];
+                if (!slot.startTime && !slot.endTime) {
+                    if (session === 'morning') {
+                        slot.startTime = '08:00';
+                        slot.endTime = '11:30';
+                    } else {
+                        slot.startTime = '13:30';
+                        slot.endTime = '17:30';
+                    }
+                }
+            }
+
+            saveToStorage();
+            renderGrid(session, session === 'morning' ? 'morningGrid' : 'afternoonGrid');
+            updateMutualSummary();
+        }
+
+        function updateNames() {
+            const p1Val = document.getElementById('nameP1').value.trim() || 'Tôi';
+            const p2Val = document.getElementById('nameP2').value.trim() || 'Người yêu';
+            appState.names.p1 = p1Val;
+            appState.names.p2 = p2Val;
+            saveToStorage();
+            renderAll();
+            showToast('Đã cập nhật tên hiển thị!');
+        }
+
+        // --- MUTUAL FREE TIME DETECTION & SUMMARY ---
+        function getMutualFreeSlots() {
+            const mutuals = [];
+            DAYS.forEach(day => {
+                SESSIONS.forEach(session => {
+                    const slot = appState.schedule[day.id][session];
+                    if (slot.p1.status === 'free' && slot.p2.status === 'free') {
+                        mutuals.push({
+                            dayName: day.name,
+                            sessionName: session === 'morning' ? 'Buổi Sáng' : 'Buổi Chiều/Tối',
+                            p1Time: formatTimeRange(slot.p1.startTime, slot.p1.endTime),
+                            p2Time: formatTimeRange(slot.p2.startTime, slot.p2.endTime),
+                            p1Note: slot.p1.note,
+                            p2Note: slot.p2.note
+                        });
+                    }
+                });
+            });
+            return mutuals;
+        }
+
+        function updateMutualSummary() {
+            const mutuals = getMutualFreeSlots();
+            document.getElementById('mutualCount').textContent = mutuals.length;
+
+            const listContainer = document.getElementById('mutualSummaryList');
+            if (mutuals.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="col-span-full text-center py-6 bg-slate-50/80 rounded-2xl border border-dashed border-slate-200 text-slate-400 text-sm">
+                        <i class="fa-regular fa-calendar-xmark text-xl mb-1.5 block text-slate-300"></i>
+                        Chưa có buổi nào cả hai cùng chọn <strong>"Rảnh"</strong>. Hãy cập nhật lịch ở bảng trên nhé!
+                    </div>
+                `;
+                return;
+            }
+
+            listContainer.innerHTML = mutuals.map(item => `
+                <div class="bg-gradient-to-br from-rose-50 to-pink-50/70 border border-rose-200 rounded-2xl p-3.5 flex flex-col justify-between shadow-2xs">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-cute font-bold text-rose-700 text-sm">${item.dayName} • ${item.sessionName}</span>
+                            <i class="fa-solid fa-heart text-rose-500 text-xs"></i>
+                        </div>
+                        <div class="space-y-1 text-xs text-slate-600">
+                            <div class="flex items-center justify-between">
+                                <span class="font-medium text-indigo-700">${escapeHtml(appState.names.p1)}:</span>
+                                <span class="bg-white px-2 py-0.5 rounded-md border border-rose-100 font-medium">${item.p1Time || 'Cả buổi'}</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="font-medium text-rose-600">${escapeHtml(appState.names.p2)}:</span>
+                                <span class="bg-white px-2 py-0.5 rounded-md border border-rose-100 font-medium">${item.p2Time || 'Cả buổi'}</span>
+                            </div>
+                        </div>
+                    </div>
+                    ${(item.p1Note || item.p2Note) ? `
+                        <div class="mt-2.5 pt-2 border-t border-rose-200/60 text-[11px] text-slate-500 italic truncate">
+                            💬 ${[item.p1Note, item.p2Note].filter(Boolean).join(' | ')}
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        // --- COPY TO CLIPBOARD ---
+        function copyMutualSchedule() {
+            const mutuals = getMutualFreeSlots();
+            const p1 = appState.names.p1;
+            const p2 = appState.names.p2;
+
+            let text = `❤️ LỊCH RẢNH CHUNG CỦA ${p1.toUpperCase()} & ${p2.toUpperCase()} ❤️\n`;
+            text += `------------------------------\n`;
+
+            if (mutuals.length === 0) {
+                text += `Tuần này tụi mình chưa có buổi nào trùng lịch rảnh hết trơn 🥺 Cập nhật lại lịch để tìm kèo hẹn hò nha!`;
+            } else {
+                mutuals.forEach((m, idx) => {
+                    text += `${idx + 1}. ${m.dayName} (${m.sessionName}):\n`;
+                    text += `   • ${p1}: ${m.p1Time || 'Rảnh cả buổi'}${m.p1Note ? ` (${m.p1Note})` : ''}\n`;
+                    text += `   • ${p2}: ${m.p2Time || 'Rảnh cả buổi'}${m.p2Note ? ` (${m.p2Note})` : ''}\n`;
+                });
+                text += `------------------------------\n`;
+                text += `Chốt kèo đi chơi thôi nào! 🥰✨`;
+            }
+
+            const helper = document.getElementById('clipboardHelper');
+            helper.value = text;
+            helper.select();
+            try {
+                document.execCommand('copy');
+                showToast('Đã sao chép lịch rảnh chung! Dán gửi người ấy ngay nhé ❤️');
+            } catch (err) {
+                showToast('Không thể sao chép tự động, vui lòng thử lại!', true);
+            }
+        }
+
+        // --- RESET MODAL & HELPERS ---
+        function openResetModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetWeek() {
+            DAYS.forEach(day => {
+                SESSIONS.forEach(session => {
+                    appState.schedule[day.id][session] = {
+                        p1: { status: 'empty', startTime: '', endTime: '', note: '' },
+                        p2: { status: 'empty', startTime: '', endTime: '', note: '' }
+                    };
+                });
+            });
+            saveToStorage();
+            renderAll();
+            closeResetModal();
+            showToast('Đã xóa sạch lịch tuần này!');
+        }
+
+        function scrollToToday() {
+            const todayIndex = new Date().getDay();
+            const todayObj = DAYS.find(d => d.dayIndex === todayIndex);
+            if (todayObj) {
+                const el = document.getElementById(`header-${todayObj.id}`);
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                }
+            }
+        }
+
+        function formatTimeRange(start, end) {
+            if (start && end) return `${start} - ${end}`;
+            if (start) return `Từ ${start}`;
+            if (end) return `Đến ${end}`;
+            return '';
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        let toastTimeout;
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toastMessage');
+            const iconEl = document.getElementById('toastIcon');
+
+            msgEl.textContent = message;
+            iconEl.className = isError 
+                ? 'fa-solid fa-circle-exclamation text-rose-400 text-base' 
+                : 'fa-solid fa-circle-check text-emerald-400 text-base';
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Start App
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
